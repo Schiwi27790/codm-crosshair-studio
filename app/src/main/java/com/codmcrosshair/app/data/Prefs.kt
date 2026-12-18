@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.codmcrosshair.app.model.CrosshairConfig
 import com.codmcrosshair.app.model.CrosshairShape
 import com.codmcrosshair.app.model.Presets
+import com.codmcrosshair.app.model.normalizeCustomPattern
 
 /**
  * Tiny SharedPreferences store. It is read by both the Compose UI and the overlay
@@ -31,7 +32,8 @@ object Prefs {
             outline = p.getBoolean("outline", defaults.outline),
             opacity = p.getFloat("opacity", defaults.opacity),
             offsetX = p.getFloat("offset_x", defaults.offsetX),
-            offsetY = p.getFloat("offset_y", defaults.offsetY)
+            offsetY = p.getFloat("offset_y", defaults.offsetY),
+            customPattern = normalizeCustomPattern(p.getString("custom_pattern", null))
         )
     }
 
@@ -47,6 +49,7 @@ object Prefs {
             .putFloat("opacity", config.opacity)
             .putFloat("offset_x", config.offsetX)
             .putFloat("offset_y", config.offsetY)
+            .putString("custom_pattern", normalizeCustomPattern(config.customPattern))
             .apply()
     }
 

@@ -19,13 +19,19 @@ import androidx.core.content.ContextCompat
 import com.codmcrosshair.app.MainActivity
 import com.codmcrosshair.app.R
 import com.codmcrosshair.app.data.Prefs
+import com.codmcrosshair.app.model.CrosshairConfig
 import com.codmcrosshair.app.model.Presets
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * Foreground service that owns the single crosshair overlay window.
  *
  * Design notes:
- *  - The window is full-screen and NOT_TOUCHABLE so every tap goes to the game.
+ *  - The window is NOT_TOUCHABLE so every tap goes to the game.
+ *  - The window is only as big as the reticle itself (not full-screen). A full-screen
+ *    translucent layer forces the compositor to blend the whole display on every frame,
+ *    which can cost FPS; a tiny window around the reticle is almost free.
  *  - On Android 12+ the window alpha is capped by the system's touch pass-through
  *    limit, otherwise taps passing through the overlay would be blocked.
  *  - The overlay hides itself while this app's own UI is in front so it never
@@ -37,6 +43,8 @@ class CrosshairOverlayService : Service() {
     companion object {
         private const val CHANNEL_ID = "crosshair_overlay"
         private const val NOTIFICATION_ID = 4201
+        private const val MIN_WINDOW_DP = 56f
+        private const val WINDOW_PADDING_DP = 8f
         private const val ACTION_START = "com.codmcrosshair.app.action.START"
         private const val ACTION_SYNC = "com.codmcrosshair.app.action.SYNC"
         private const val ACTION_TOGGLE_VISIBLE = "com.codmcrosshair.app.action.TOGGLE_VISIBLE"
@@ -104,6 +112,10 @@ class CrosshairOverlayService : Service() {
     private var visible = true
     private var notificationShown = false
     private var notificationKey: String? = null
+    private var layoutWidth = 0
+    private var layoutHeight = 0
+    private var layoutX = 0
+    private var layoutY = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -113,21 +125,27 @@ class CrosshairOverlayService : Service() {
         attachOverlay()
     }
 
-    private fun attachOverlay() {
-        if (overlayAdded) return
-        val view = CrosshairOverlayView(this)
-        view.updateConfig(Prefs.loadConfig(this))
-        val params = WindowManager.LayoutParams().apply {
-            width = WindowManager.LayoutParams.MATCH_PARENT
-            height = WindowManager.LayoutParams.MATCH_PARENT
+    private fun windowSidePx(config: CrosshairConfig, density: Float): Int {
+        val halfDp = CrosshairRenderer.halfExtentDp(config) + WINDOW_PADDING_DP
+        val minPx = MIN_WINDOW_DP * density
+        return ceil(halfDp * 2f * density).toInt().coerceAtLeast(minPx.toInt())
+    }
+
+    private fun buildLayoutParams(config: CrosshairConfig): WindowManager.LayoutParams {
+        val density = resources.displayMetrics.density
+        val side = windowSidePx(config, density)
+        return WindowManager.LayoutParams().apply {
+            width = side
+            height = side
             type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
             format = PixelFormat.TRANSLUCENT
-            gravity = Gravity.TOP or Gravity.START
+            gravity = Gravity.CENTER
+            x = (config.offsetX * density).roundToInt()
+            y = (config.offsetY * density).roundToInt()
             // Required on Android 12+ so touches pass through to the game underneath.
             alpha = OverlaySpec.maxWindowAlpha(this@CrosshairOverlayService)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -135,13 +153,47 @@ class CrosshairOverlayService : Service() {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
+    }
+
+    private fun attachOverlay() {
+        if (overlayAdded) return
+        val view = CrosshairOverlayView(this)
+        val config = Prefs.loadConfig(this)
+        view.updateConfig(config)
+        val params = buildLayoutParams(config)
         try {
             windowManager.addView(view, params)
             overlayView = view
             overlayAdded = true
+            layoutWidth = params.width
+            layoutHeight = params.height
+            layoutX = params.x
+            layoutY = params.y
         } catch (_: Throwable) {
             overlayView = null
             overlayAdded = false
+        }
+    }
+
+    /** Repaints the view and, only when the geometry changed, resizes/moves the tiny window. */
+    private fun applyConfigToWindow(config: CrosshairConfig) {
+        val view = overlayView ?: return
+        view.updateConfig(config)
+        val density = resources.displayMetrics.density
+        val side = windowSidePx(config, density)
+        val x = (config.offsetX * density).roundToInt()
+        val y = (config.offsetY * density).roundToInt()
+        if (side != layoutWidth || side != layoutHeight || x != layoutX || y != layoutY) {
+            val params = buildLayoutParams(config)
+            try {
+                windowManager.updateViewLayout(view, params)
+                layoutWidth = side
+                layoutHeight = side
+                layoutX = x
+                layoutY = y
+            } catch (_: Throwable) {
+                // View was detached concurrently — the next sync will catch up.
+            }
         }
     }
 
@@ -177,7 +229,7 @@ class CrosshairOverlayService : Service() {
         }
 
         val config = Prefs.loadConfig(this)
-        overlayView?.updateConfig(config)
+        applyConfigToWindow(config)
         applyVisibility()
 
         // The first call must promote us to a foreground service. Later syncs (every

@@ -244,6 +244,96 @@ object Presets {
                 outline = true,
                 opacity = 0.9f
             )
+        ),
+        CrosshairPreset(
+            id = "bracket-lock",
+            name = "Bracket Lock",
+            category = CATEGORY_MP,
+            tagline = "Corner brackets frame the target without blocking it",
+            config = CrosshairConfig(
+                shape = CrosshairShape.BRACKETS,
+                color = CYAN,
+                size = 19f,
+                thickness = 2.2f,
+                gap = 6f,
+                dotSize = 2.0f,
+                outline = true
+            )
+        ),
+        CrosshairPreset(
+            id = "ring-reflex",
+            name = "Ring Reflex",
+            category = CATEGORY_STYLE,
+            tagline = "Cross through a hot-orange ring for bold tracking",
+            config = CrosshairConfig(
+                shape = CrosshairShape.RING_CROSS,
+                color = ORANGE,
+                size = 17f,
+                thickness = 2.2f,
+                gap = 5f,
+                dotSize = 2.2f,
+                outline = true
+            )
+        ),
+        CrosshairPreset(
+            id = "diamond-focus",
+            name = "Diamond Focus",
+            category = CATEGORY_SNIPER,
+            tagline = "Clean diamond around a fine dot for precise flicks",
+            config = CrosshairConfig(
+                shape = CrosshairShape.DIAMOND,
+                color = WHITE,
+                size = 17f,
+                thickness = 1.8f,
+                gap = 7f,
+                dotSize = 2.0f,
+                outline = true
+            )
+        ),
+        CrosshairPreset(
+            id = "triangle-tactical",
+            name = "Triangle Tactical",
+            category = CATEGORY_MP,
+            tagline = "Triangle + dot gives your eye an instant apex",
+            config = CrosshairConfig(
+                shape = CrosshairShape.TRIANGLE,
+                color = MINT,
+                size = 17f,
+                thickness = 2.2f,
+                gap = 6f,
+                dotSize = 2.2f,
+                outline = true
+            )
+        ),
+        CrosshairPreset(
+            id = "split-zero",
+            name = "Split Zero",
+            category = CATEGORY_BR,
+            tagline = "Broken arms keep the target clear while marking your zero",
+            config = CrosshairConfig(
+                shape = CrosshairShape.SPLIT_CROSS,
+                color = LIME,
+                size = 21f,
+                thickness = 2.2f,
+                gap = 5f,
+                dotSize = 2.4f,
+                outline = true
+            )
+        ),
+        CrosshairPreset(
+            id = "quad-spark",
+            name = "Quad Spark",
+            category = CATEGORY_STYLE,
+            tagline = "Four gold sparks around a center dot — a unique sight picture",
+            config = CrosshairConfig(
+                shape = CrosshairShape.QUAD_DOT,
+                color = GOLD,
+                size = 17f,
+                thickness = 2.2f,
+                gap = 5f,
+                dotSize = 2.8f,
+                outline = true
+            )
         )
     )
 

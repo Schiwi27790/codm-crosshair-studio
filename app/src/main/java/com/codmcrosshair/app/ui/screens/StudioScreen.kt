@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,11 +43,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.codmcrosshair.app.model.CUSTOM_GRID_CELLS
+import com.codmcrosshair.app.model.CUSTOM_GRID_SIZE
 import com.codmcrosshair.app.model.ColorOption
 import com.codmcrosshair.app.model.CrosshairConfig
 import com.codmcrosshair.app.model.CrosshairShape
+import com.codmcrosshair.app.model.DEFAULT_CUSTOM_PATTERN
 import com.codmcrosshair.app.model.Palette
 import com.codmcrosshair.app.model.Presets
+import com.codmcrosshair.app.model.normalizeCustomPattern
+import com.codmcrosshair.app.model.toggleCustomCell
 import com.codmcrosshair.app.overlay.CrosshairRenderer
 import com.codmcrosshair.app.ui.components.CrosshairPreview
 import com.codmcrosshair.app.ui.components.GlassCard
@@ -77,10 +83,11 @@ fun StudioScreen(
 ) {
     val preset = Presets.byId(activePreset)
     val shape = config.shape
+    val isCustom = shape == CrosshairShape.CUSTOM
     val needsSize = shape != CrosshairShape.DOT
-    val needsThickness = shape != CrosshairShape.DOT
-    val needsGap = shape != CrosshairShape.DOT && shape != CrosshairShape.HALO
-    val needsDot = shape != CrosshairShape.CLASSIC
+    val needsThickness = shape != CrosshairShape.DOT && !isCustom
+    val needsGap = shape != CrosshairShape.DOT && shape != CrosshairShape.HALO && !isCustom
+    val needsDot = shape != CrosshairShape.CLASSIC && !isCustom
 
     Column(
         modifier = Modifier
@@ -154,7 +161,9 @@ fun StudioScreen(
         SectionLabel("SHAPE")
         Spacer(Modifier.height(10.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(CrosshairShape.entries, key = { it.name }) { item ->
+            val shapeOptions = listOf(CrosshairShape.CUSTOM) +
+                CrosshairShape.entries.filter { it != CrosshairShape.CUSTOM }
+            items(shapeOptions, key = { it.name }) { item ->
                 ShapeOption(
                     shape = item,
                     selected = item == shape,
@@ -168,6 +177,11 @@ fun StudioScreen(
             style = MaterialTheme.typography.bodySmall,
             color = TextMuted
         )
+
+        if (isCustom) {
+            Spacer(Modifier.height(14.dp))
+            CustomPatternEditor(config = config, onChange = onChange)
+        }
 
         Spacer(Modifier.height(18.dp))
 
@@ -212,7 +226,11 @@ fun StudioScreen(
 
             if (needsSize) {
                 LabeledSlider(
-                    label = if (shape == CrosshairShape.HALO) "Ring radius" else "Arm length",
+                    label = when (shape) {
+                        CrosshairShape.HALO -> "Ring radius"
+                        CrosshairShape.CUSTOM -> "Pattern size"
+                        else -> "Arm length"
+                    },
                     value = config.size,
                     range = 6f..60f,
                     step = 0.5f,
@@ -329,7 +347,7 @@ fun StudioScreen(
 }
 
 private fun randomCrosshair(): CrosshairConfig {
-    val shape = CrosshairShape.entries.random()
+    val shape = CrosshairShape.entries.filter { it != CrosshairShape.CUSTOM }.random()
     val size = when (shape) {
         CrosshairShape.HALO -> Random.nextInt(9, 19).toFloat()
         CrosshairShape.RANGE -> Random.nextInt(20, 37).toFloat()
@@ -411,6 +429,93 @@ private fun StudioChip(text: String, dotColor: Color, modifier: Modifier = Modif
             color = Color.White,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.6.sp
+        )
+    }
+}
+
+@Composable
+private fun CustomPatternEditor(config: CrosshairConfig, onChange: (CrosshairConfig) -> Unit) {
+    val pattern = normalizeCustomPattern(config.customPattern)
+    val filled = pattern.count { it == '#' }
+    GlassCard(padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                SectionLabel("CUSTOM GRID")
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = "$filled of $CUSTOM_GRID_CELLS cells on · tap cells to draw",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+            TextButton(
+                onClick = {
+                    onChange(
+                        config.copy(
+                            customPattern = if (filled > 0) {
+                                ".".repeat(CUSTOM_GRID_CELLS)
+                            } else {
+                                DEFAULT_CUSTOM_PATTERN
+                            }
+                        )
+                    )
+                },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+            ) {
+                Text(
+                    text = if (filled > 0) "Clear" else "Example",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Cyan,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val gap = 2.dp
+            val cell = (maxWidth - gap * (CUSTOM_GRID_SIZE - 1).toFloat()) / CUSTOM_GRID_SIZE.toFloat()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(gap),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                for (row in 0 until CUSTOM_GRID_SIZE) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        for (col in 0 until CUSTOM_GRID_SIZE) {
+                            val index = row * CUSTOM_GRID_SIZE + col
+                            val on = pattern[index] == '#'
+                            val cellShape = RoundedCornerShape(4.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(cell)
+                                    .clip(cellShape)
+                                    .background(if (on) Color(config.color) else PanelHigh)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (on) Color.White.copy(alpha = 0.35f) else Stroke,
+                                        shape = cellShape
+                                    )
+                                    .clickable {
+                                        onChange(
+                                            config.copy(
+                                                customPattern = toggleCustomCell(pattern, index)
+                                            )
+                                        )
+                                    }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Your drawing renders with the selected color, outline and opacity. Scale it with the Pattern size slider below.",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextMuted
         )
     }
 }

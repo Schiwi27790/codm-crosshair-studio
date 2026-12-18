@@ -12,7 +12,45 @@ enum class CrosshairShape(val label: String, val hint: String) {
     T_SHAPE("T-Shape", "Open-top T — left, right and bottom arms"),
     X_SHAPE("X-Shape", "Diagonal X arms"),
     CHEVRON("Chevron", "Upward chevron above a center dot"),
-    RANGE("Range", "Long cross with ranging ticks")
+    RANGE("Range", "Long cross with ranging ticks"),
+    RING_CROSS("Ring Cross", "Cross arms through a ring around the center"),
+    BRACKETS("Brackets", "Four corner brackets framing a center dot"),
+    DIAMOND("Diamond", "Diamond outline around a center dot"),
+    TRIANGLE("Triangle", "Upward triangle around a center dot"),
+    SPLIT_CROSS("Split Cross", "Broken cross arms with a center dot"),
+    QUAD_DOT("Quad Dot", "Four outer dots around a center dot"),
+    CUSTOM("Custom", "Draw your own reticle in the 9×9 grid below")
+}
+
+/** Custom reticles are a 9×9 grid of on/off cells stored as '#' and '.' characters. */
+const val CUSTOM_GRID_SIZE = 9
+const val CUSTOM_GRID_CELLS = CUSTOM_GRID_SIZE * CUSTOM_GRID_SIZE
+const val DEFAULT_CUSTOM_PATTERN =
+    "........." +
+        "....#...." +
+        "....#...." +
+        "........." +
+        "##..#..##" +
+        "........." +
+        "....#...." +
+        "....#...." +
+        "........."
+
+/** Returns a safe 81-character pattern, falling back to the example grid if stored data is stale. */
+fun normalizeCustomPattern(pattern: String?): String {
+    if (pattern != null && pattern.length == CUSTOM_GRID_CELLS && pattern.all { it == '#' || it == '.' }) {
+        return pattern
+    }
+    return DEFAULT_CUSTOM_PATTERN
+}
+
+/** Flips one cell in the 9×9 custom reticle grid. */
+fun toggleCustomCell(pattern: String, index: Int): String {
+    val chars = normalizeCustomPattern(pattern).toCharArray()
+    if (index in chars.indices) {
+        chars[index] = if (chars[index] == '#') '.' else '#'
+    }
+    return chars.concatToString()
 }
 
 /**
@@ -32,7 +70,8 @@ data class CrosshairConfig(
     val outline: Boolean = true,
     val opacity: Float = 1f,
     val offsetX: Float = 0f,
-    val offsetY: Float = 0f
+    val offsetY: Float = 0f,
+    val customPattern: String = DEFAULT_CUSTOM_PATTERN
 )
 
 data class ColorOption(val name: String, val argb: Int)

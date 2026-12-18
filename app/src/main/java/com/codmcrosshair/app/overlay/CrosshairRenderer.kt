@@ -3,8 +3,10 @@ package com.codmcrosshair.app.overlay
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import com.codmcrosshair.app.model.CUSTOM_GRID_SIZE
 import com.codmcrosshair.app.model.CrosshairConfig
 import com.codmcrosshair.app.model.CrosshairShape
+import com.codmcrosshair.app.model.normalizeCustomPattern
 import kotlin.math.roundToInt
 
 /**
@@ -18,6 +20,33 @@ import kotlin.math.roundToInt
 object CrosshairRenderer {
     private const val OUTLINE_COLOR = 0xFF000000.toInt()
     private const val OUTLINE_WIDTH_DP = 1.15f
+
+    /**
+     * How far (in dp) the reticle can extend from its center, including stroke and outline.
+     * The overlay service uses this to keep the overlay window only as large as the reticle
+     * instead of a full-screen translucent layer — much cheaper for the compositor and
+     * kinder to in-game FPS.
+     */
+    fun halfExtentDp(config: CrosshairConfig): Float {
+        val arm = config.size.coerceAtLeast(1f)
+        val gap = config.gap.coerceAtLeast(0f)
+        val thick = config.thickness.coerceAtLeast(0.5f)
+        val dot = config.dotSize.coerceAtLeast(0.8f)
+        val outline = if (config.outline) OUTLINE_WIDTH_DP else 0f
+        val strokeEdge = thick / 2f + outline
+        val dotEdge = dot + outline
+        val arms = gap + arm + strokeEdge
+        val tickHalf = maxOf(thick * 0.95f, 1.4f)
+        return when (config.shape) {
+            CrosshairShape.DOT -> dotEdge
+            CrosshairShape.HALO -> maxOf(arm + strokeEdge, dotEdge)
+            CrosshairShape.CHEVRON -> maxOf(gap + arm * 0.8f, arm * 0.9f) + strokeEdge
+            CrosshairShape.RANGE -> gap + arm + maxOf(strokeEdge, tickHalf + outline)
+            CrosshairShape.QUAD_DOT -> maxOf(gap + arm, dotEdge) + maxOf(dot * 0.75f, thick * 0.6f) + outline
+            CrosshairShape.CUSTOM -> arm + outline * 2f + 1f
+            else -> maxOf(arms, dotEdge)
+        }
+    }
 
     fun draw(
         canvas: Canvas,
@@ -37,6 +66,7 @@ object CrosshairRenderer {
         val dot = config.dotSize.coerceAtLeast(0.8f) * unit
 
         val strokes = Path()
+        val customPath = Path()
         val rings = ArrayList<FloatArray>(1) // cx, cy, radius
         val dots = ArrayList<FloatArray>(2) // cx, cy, radius
 
@@ -112,6 +142,88 @@ object CrosshairRenderer {
                 }
                 centerDot()
             }
+
+            CrosshairShape.RING_CROSS -> {
+                classicArms()
+                rings.add(floatArrayOf(cx, cy, gap + arm * 0.72f))
+                centerDot()
+            }
+
+            CrosshairShape.BRACKETS -> {
+                val d = gap + arm
+                val len = maxOf(arm * 0.55f, thick * 2f)
+                strokes.moveTo(cx - d, cy - d + len)
+                strokes.lineTo(cx - d, cy - d)
+                strokes.lineTo(cx - d + len, cy - d)
+                strokes.moveTo(cx + d, cy - d + len)
+                strokes.lineTo(cx + d, cy - d)
+                strokes.lineTo(cx + d - len, cy - d)
+                strokes.moveTo(cx - d, cy + d - len)
+                strokes.lineTo(cx - d, cy + d)
+                strokes.lineTo(cx - d + len, cy + d)
+                strokes.moveTo(cx + d, cy + d - len)
+                strokes.lineTo(cx + d, cy + d)
+                strokes.lineTo(cx + d - len, cy + d)
+                centerDot()
+            }
+
+            CrosshairShape.DIAMOND -> {
+                val r = gap + arm
+                strokes.moveTo(cx, cy - r)
+                strokes.lineTo(cx + r, cy)
+                strokes.lineTo(cx, cy + r)
+                strokes.lineTo(cx - r, cy)
+                strokes.close()
+                centerDot()
+            }
+
+            CrosshairShape.TRIANGLE -> {
+                val r = gap + arm
+                val half = r * 0.9f
+                val baseY = r * 0.72f
+                strokes.moveTo(cx, cy - r)
+                strokes.lineTo(cx + half, cy + baseY)
+                strokes.lineTo(cx - half, cy + baseY)
+                strokes.close()
+                centerDot()
+            }
+
+            CrosshairShape.SPLIT_CROSS -> {
+                fun split(dx: Float, dy: Float) {
+                    line(dx * gap, dy * gap, dx * (gap + arm * 0.34f), dy * (gap + arm * 0.34f))
+                    line(dx * (gap + arm * 0.62f), dy * (gap + arm * 0.62f), dx * (gap + arm), dy * (gap + arm))
+                }
+                split(1f, 0f)
+                split(-1f, 0f)
+                split(0f, 1f)
+                split(0f, -1f)
+                centerDot()
+            }
+
+            CrosshairShape.QUAD_DOT -> {
+                val r = gap + arm
+                val outer = maxOf(dot * 0.75f, thick * 0.6f)
+                dots.add(floatArrayOf(cx + r, cy, outer))
+                dots.add(floatArrayOf(cx - r, cy, outer))
+                dots.add(floatArrayOf(cx, cy + r, outer))
+                dots.add(floatArrayOf(cx, cy - r, outer))
+                centerDot()
+            }
+
+            CrosshairShape.CUSTOM -> {
+                val pattern = normalizeCustomPattern(config.customPattern)
+                val pitch = arm * 2f / CUSTOM_GRID_SIZE
+                val half = CUSTOM_GRID_SIZE / 2
+                for (row in 0 until CUSTOM_GRID_SIZE) {
+                    for (col in 0 until CUSTOM_GRID_SIZE) {
+                        if (pattern[row * CUSTOM_GRID_SIZE + col] == '#') {
+                            val left = cx + (col - half) * pitch - pitch / 2f
+                            val top = cy + (row - half) * pitch - pitch / 2f
+                            customPath.addRect(left, top, left + pitch, top + pitch, Path.Direction.CW)
+                        }
+                    }
+                }
+            }
         }
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -147,7 +259,21 @@ object CrosshairRenderer {
             canvas.drawPath(strokes, paint)
         }
 
-        // 3) Filled dots, drawn last so the center dot always stays visible.
+        // 3) Filled custom-grid rects. Outline pass first so adjacent cells merge cleanly.
+        if (!customPath.isEmpty) {
+            if (outlinePx > 0f) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeJoin = Paint.Join.MITER
+                paint.strokeWidth = outlinePx * 2f
+                paint.color = outlineColor
+                canvas.drawPath(customPath, paint)
+            }
+            paint.style = Paint.Style.FILL
+            paint.color = mainColor
+            canvas.drawPath(customPath, paint)
+        }
+
+        // 4) Filled dots, drawn last so the center dot always stays visible.
         if (dots.isNotEmpty()) {
             paint.style = Paint.Style.FILL
             for (d in dots) {

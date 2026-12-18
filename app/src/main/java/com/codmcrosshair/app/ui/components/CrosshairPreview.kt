@@ -72,6 +72,9 @@ fun sampleConfigFor(shape: CrosshairShape): CrosshairConfig = when (shape) {
     CrosshairShape.DOT -> CrosshairConfig(
         shape = shape, size = 12f, thickness = 2.4f, gap = 4f, dotSize = 4.2f, outline = true
     )
+    CrosshairShape.CUSTOM -> CrosshairConfig(
+        shape = shape, size = 13f, thickness = 2.2f, gap = 4f, dotSize = 2.2f, outline = true
+    )
     else -> CrosshairConfig(
         shape = shape, size = 12f, thickness = 2.4f, gap = 4f, dotSize = 2.2f, outline = true
     )

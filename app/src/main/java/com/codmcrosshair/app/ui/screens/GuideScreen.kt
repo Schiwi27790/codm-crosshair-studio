@@ -146,6 +146,7 @@ fun GuideScreen(
             TipRow("Multiplayer with SMGs: a slightly thicker cross or the Halo ring is easier to track while strafing.")
             TipRow("Keep the center gap around 4–8 dp so the middle of the screen stays clear.")
             TipRow("Tune while playing: start the overlay, open Studio, drag sliders and watch the preview — changes apply live to the running overlay.")
+            TipRow("Want something unique? Pick the Custom shape in Studio and draw your own reticle cell by cell on the 9×9 grid.")
         }
 
         Spacer(Modifier.height(12.dp))

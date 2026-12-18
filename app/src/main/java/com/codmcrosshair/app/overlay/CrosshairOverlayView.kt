@@ -6,12 +6,12 @@ import android.view.View
 import com.codmcrosshair.app.model.CrosshairConfig
 
 /**
- * Full-screen, non-touchable view that paints only the crosshair. All touches fall
+ * Small, non-touchable view that paints only the crosshair. All touches fall
  * through to the game below (the window is kept translucent for Android 12+ — see
- * [OverlaySpec.maxWindowAlpha]).
+ * [OverlaySpec.maxWindowAlpha]). The window is sized to the reticle and moved by the
+ * service for X/Y offsets, so this view always draws at its own center.
  */
 class CrosshairOverlayView(context: Context) : View(context) {
-    private val density = resources.displayMetrics.density
     private var config: CrosshairConfig = CrosshairConfig()
 
     init {
@@ -27,8 +27,12 @@ class CrosshairOverlayView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val cx = width / 2f + config.offsetX * density
-        val cy = height / 2f + config.offsetY * density
-        CrosshairRenderer.draw(canvas, cx, cy, config, density)
+        CrosshairRenderer.draw(
+            canvas = canvas,
+            cx = width / 2f,
+            cy = height / 2f,
+            config = config,
+            unit = resources.displayMetrics.density
+        )
     }
 }

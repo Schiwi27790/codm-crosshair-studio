@@ -13,13 +13,19 @@ apps" overlay. No root, no game files touched, no internet permission.
   game; every tap and swipe passes through to CODM.
 - **Live previews that match the overlay 1:1** — the same Canvas renderer drives both the
   in-app previews and the real overlay, including Android 12+'s touch-through opacity cap.
-- **14 hand-tuned presets** grouped into MP, BR, Sniper and Style:
+- **FPS-friendly overlay** — the overlay window is only as big as the reticle itself, not
+  full-screen, so the compositor isn't blending a full-screen transparent layer over the
+  game every frame.
+- **20 hand-tuned presets** grouped into MP, BR, Sniper and Style:
   Garena Classic, Pro Cross, Ghost Dot, Neon Pulse, Pink Rush, Lime Reflex, Sniper Hairline,
-  Longshot T, Halo Lock, X Marks, Chevron Ace, Violet Range, Quick Red Dot and Stealth Mono.
+  Longshot T, Halo Lock, X Marks, Chevron Ace, Violet Range, Quick Red Dot, Stealth Mono,
+  Bracket Lock, Ring Reflex, Diamond Focus, Triangle Tactical, Split Zero and Quad Spark.
 - **Crosshair Studio** — build your own:
-  - 8 shapes: Classic, Dot, Cross + Dot, Halo, T-Shape, X-Shape, Chevron, Range
+  - 14 built-in shapes: Classic, Dot, Cross + Dot, Halo, T-Shape, X-Shape, Chevron, Range,
+    Ring Cross, Brackets, Diamond, Triangle, Split Cross, Quad Dot
+  - **Custom shape** — draw your own reticle cell by cell on a 9×9 grid (saved with your loadout)
   - 10-color palette
-  - Arm length / ring radius, thickness, center gap, dot radius, opacity
+  - Arm length / ring radius / pattern size, thickness, center gap, dot radius, opacity
   - Dark outline for bright maps
   - Horizontal / vertical offsets (compensate for notches or a shifted game view)
   - Randomize and Reset
