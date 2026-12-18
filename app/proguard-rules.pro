@@ -1,0 +1,2 @@
+-keep class com.codmcrosshair.app.** { *; }
+-dontwarn kotlinx.**

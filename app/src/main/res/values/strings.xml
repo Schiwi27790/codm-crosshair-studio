@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Crosshair Studio</string>
+    <string name="custom_crosshair">Custom crosshair</string>
+
+    <string name="notif_channel_name">Crosshair overlay</string>
+    <string name="notif_channel_desc">Keeps the crosshair visible over games while the overlay is running.</string>
+    <string name="notif_title">Crosshair is live</string>
+    <string name="notif_text_visible">%1$s · showing over games</string>
+    <string name="notif_text_hidden">%1$s · hidden — tap Show to bring it back</string>
+    <string name="notif_action_hide">Hide</string>
+    <string name="notif_action_show">Show</string>
+    <string name="notif_action_stop">Stop</string>
+
+    <string name="tile_label">Crosshair</string>
+</resources>

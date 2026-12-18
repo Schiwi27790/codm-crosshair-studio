@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer reticle ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#35E0FF"
+        android:strokeWidth="4.5"
+        android:pathData="M54,25 A29,29 0 1,1 53.99,25 Z" />
+
+    <!-- Four crosshair arms -->
+    <path
+        android:fillColor="#EAF2FF"
+        android:pathData="M50.5,32 h7 v12 h-7 z M50.5,64 h7 v12 h-7 z M32,50.5 h12 v7 h-12 z M64,50.5 h12 v7 h-12 z" />
+
+    <!-- Center dot -->
+    <path
+        android:fillColor="#35E0FF"
+        android:pathData="M54,47.5 A6.5,6.5 0 1,1 53.99,47.5 Z" />
+
+    <!-- Corner accents -->
+    <path
+        android:fillColor="#FF3D8B"
+        android:pathData="M20,20 h5 v5 h-5 z M83,20 h5 v5 h-5 z M20,83 h5 v5 h-5 z M83,83 h5 v5 h-5 z" />
+</vector>
