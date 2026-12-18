@@ -30,13 +30,25 @@ apps" overlay. No root, no game files touched, no internet permission.
   - Horizontal / vertical offsets (compensate for notches or a shifted game view)
   - Randomize and Reset
 - **Changes apply live** — tweak a slider and the running overlay repaints immediately.
+- **Liquid Glass UI** — an animated flowing-orb backdrop with translucent frosted cards,
+  glossy light sheen and prismatic rims. Toggle it any time with the **Liquid Glass** pill
+  in the top-right of the Home preview (settings are remembered). Built from lightweight
+  gradients instead of blur passes so it stays smooth on low-end phones.
+- **App updates built in** — Home → App Updates checks GitHub Releases. Auto-check runs at
+  launch (can be switched off); when a newer version exists, one tap starts the APK download
+  via Android's DownloadManager and its notification opens the installer.
+- **Performance tuned**:
+  - The overlay window is sized to the reticle, never full-screen.
+  - Preview backdrops are cached bitmaps, so dragging sliders only repaints the crosshair.
+  - Slider changes update a running overlay directly instead of sending a new service intent.
+  - Loadout + preset saves are batched into one SharedPreferences write.
 - **Always out of your way** — the overlay hides itself while Crosshair Studio's own UI is
   on screen, so it never covers the controls you are tuning.
 - **Notification controls** — ongoing notification with Hide / Show and Stop actions.
 - **Quick Settings tile** — add the "Crosshair" tile and toggle it mid-match without leaving
   the game.
-- **Private by design** — no accounts, no ads, no analytics, no `INTERNET` permission.
-  Config is stored locally in `SharedPreferences`.
+- **Private by design** — no accounts, no ads, no analytics, and your loadout stays on-device.
+  The `INTERNET` permission is used only for the optional GitHub update check/download.
 
 ## Install
 
@@ -90,9 +102,10 @@ as a downloadable artifact.
 | --- | --- |
 | `SYSTEM_ALERT_WINDOW` ("Display over other apps") | Draw the crosshair above games; granted by the user in system settings. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keep the overlay alive reliably while a game is open. |
-| `POST_NOTIFICATIONS` | Show the Hide / Show / Stop notification on Android 13+. |
+| `POST_NOTIFICATIONS` | Show the Hide / Show / Stop notification and update download status on Android 13+. |
+| `INTERNET` | Optional update check/download from GitHub Releases only; no ads, analytics or tracking. |
 
-There is deliberately **no** `INTERNET` permission.
+There is no tracking SDK and no network code other than the GitHub Releases update check.
 
 ## Honest notes
 
@@ -107,6 +120,10 @@ There is deliberately **no** `INTERNET` permission.
   windows over the game or otherwise block them. If the crosshair is not visible in-game or
   taps stop reaching the game, the app or system is blocking overlays and no third-party app
   can bypass that.
+- **Updates need your confirmation.** The built-in updater can auto-check GitHub Releases
+  and download the new APK in the background. Android does not let a sideloaded app install
+  an update silently: tap the download notification and approve the system Install prompt
+  (you may need to allow "Install unknown apps" for your download/file manager once).
 - **Play fair.** Overlays may be restricted by a game's terms of service or tournament
   rules. Use your own judgment and check the rules of any event you enter.
 

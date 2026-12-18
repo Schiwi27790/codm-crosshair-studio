@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -81,7 +81,7 @@ fun GuideScreen(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.OpenInNew,
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -147,6 +147,8 @@ fun GuideScreen(
             TipRow("Keep the center gap around 4–8 dp so the middle of the screen stays clear.")
             TipRow("Tune while playing: start the overlay, open Studio, drag sliders and watch the preview — changes apply live to the running overlay.")
             TipRow("Want something unique? Pick the Custom shape in Studio and draw your own reticle cell by cell on the 9×9 grid.")
+            TipRow("Liquid Glass UI is on by default. Tap the Liquid Glass pill in the top-right of the Home preview to switch between the glass look and the flat dark theme.")
+            TipRow("Updates: open Home → App Updates. Auto-check looks for a newer GitHub release on launch; after downloading, tap the download notification and approve Install.")
         }
 
         Spacer(Modifier.height(12.dp))
@@ -176,7 +178,7 @@ fun GuideScreen(
             Spacer(Modifier.height(10.dp))
             NoteRow(
                 color = Amber,
-                text = "No root, no game files, no internet. Crosshair Studio is a plain display overlay. It does not read CODM memory, touch game data, or add any unfair in-game advantage — and it has no internet permission, so everything stays on your phone."
+                text = "No root, no game files, no ads, no analytics. Crosshair Studio is a plain display overlay. It does not read CODM memory, touch game data, or add any unfair in-game advantage. The internet permission is used only for the optional update check/download from GitHub Releases — your loadout never leaves your phone."
             )
             NoteRow(
                 color = Amber,
@@ -208,7 +210,7 @@ fun GuideScreen(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "No accounts, no ads, no analytics, no internet permission. Your loadout is stored only on this device.",
+                text = "No accounts, no ads, no analytics. Your loadout is stored only on this device. Internet access is used only when Crosshair Studio checks GitHub Releases for an app update or downloads one — and auto-check can be turned off in App Updates. Android always asks you to confirm installing a downloaded APK; a sideloaded app cannot silently replace itself.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextMuted
             )

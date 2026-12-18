@@ -50,6 +50,7 @@ import com.codmcrosshair.app.ui.theme.Stroke
 import com.codmcrosshair.app.ui.theme.TextMuted
 import com.codmcrosshair.app.ui.theme.TextPrimary
 import com.codmcrosshair.app.ui.theme.TextSecondary
+import com.codmcrosshair.app.ui.theme.liquidGlassSurface
 
 @Composable
 fun PresetsScreen(
@@ -136,9 +137,14 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
     val shape = RoundedCornerShape(50)
     Box(
         modifier = Modifier
-            .clip(shape)
-            .background(if (selected) Cyan else Panel)
-            .border(1.dp, if (selected) Cyan else Stroke, shape)
+            .liquidGlassSurface(
+                shape = shape,
+                tint = if (selected) Cyan else Panel,
+                fallbackBorder = if (selected) Cyan else Stroke,
+                highlight = Cyan,
+                selected = selected,
+                baseAlpha = 0.86f
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 9.dp)
     ) {
@@ -161,9 +167,12 @@ private fun PresetGridCard(
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = modifier
-            .clip(shape)
-            .background(Panel)
-            .border(1.dp, if (applied) Cyan else Stroke, shape)
+            .liquidGlassSurface(
+                shape = shape,
+                tint = Panel,
+                fallbackBorder = if (applied) Cyan else Stroke,
+                highlight = if (applied) Cyan else Color.White
+            )
             .clickable(onClick = onClick)
     ) {
         Box(

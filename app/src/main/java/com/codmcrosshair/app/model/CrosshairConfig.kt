@@ -1,5 +1,7 @@
 package com.codmcrosshair.app.model
 
+import androidx.compose.runtime.Immutable
+
 /**
  * Every reticle this app can draw. The same renderer is used for the in-app preview
  * and for the real on-screen overlay, so what you see in the Studio is what you get in-game.
@@ -60,6 +62,7 @@ fun toggleCustomCell(pattern: String, index: Int): String {
  * [color] is an ARGB int. [offsetX] / [offsetY] shift the overlay from the exact
  * screen center (positive X = right, positive Y = down).
  */
+@Immutable
 data class CrosshairConfig(
     val shape: CrosshairShape = CrosshairShape.CLASSIC,
     val color: Int = 0xFFFFFFFF.toInt(),

@@ -40,6 +40,7 @@ import com.codmcrosshair.app.ui.theme.Cyan
 import com.codmcrosshair.app.ui.theme.CyanSoft
 import com.codmcrosshair.app.ui.theme.Danger
 import com.codmcrosshair.app.ui.theme.Lime
+import com.codmcrosshair.app.ui.theme.LocalLiquidGlass
 import com.codmcrosshair.app.ui.theme.Panel
 import com.codmcrosshair.app.ui.theme.PanelHigh
 import com.codmcrosshair.app.ui.theme.Pink
@@ -47,6 +48,7 @@ import com.codmcrosshair.app.ui.theme.Stroke
 import com.codmcrosshair.app.ui.theme.StrokeBright
 import com.codmcrosshair.app.ui.theme.TextPrimary
 import com.codmcrosshair.app.ui.theme.TextSecondary
+import com.codmcrosshair.app.ui.theme.liquidGlassSurface
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -101,12 +103,11 @@ fun GlassCard(
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Panel)
-            .border(1.dp, Stroke, RoundedCornerShape(20.dp))
+            .liquidGlassSurface(shape = shape)
             .padding(padding),
         content = content
     )
@@ -125,11 +126,28 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun TagPill(text: String, color: Color, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
+    val glass = LocalLiquidGlass.current
+    val fill = if (glass) {
+        Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0.12f)))
+    } else {
+        Brush.verticalGradient(listOf(color.copy(alpha = 0.14f), color.copy(alpha = 0.14f)))
+    }
+    val borderModifier = if (glass) {
+        Modifier.border(
+            width = 1.dp,
+            brush = Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.55f), color.copy(alpha = 0.55f), Color.White.copy(alpha = 0.22f))
+            ),
+            shape = shape
+        )
+    } else {
+        Modifier.border(1.dp, color.copy(alpha = 0.32f), shape)
+    }
     Box(
         modifier = modifier
             .clip(shape)
-            .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.32f), shape)
+            .background(fill)
+            .then(borderModifier)
             .padding(horizontal = 9.dp, vertical = 3.dp)
     ) {
         Text(
@@ -151,6 +169,7 @@ fun LabeledSlider(
     accent: Color = Cyan,
     onChange: (Float) -> Unit
 ) {
+    val glass = LocalLiquidGlass.current
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -179,7 +198,7 @@ fun LabeledSlider(
             colors = SliderDefaults.colors(
                 thumbColor = accent,
                 activeTrackColor = accent,
-                inactiveTrackColor = PanelHigh,
+                inactiveTrackColor = if (glass) Color(0x40FFFFFF) else PanelHigh,
                 activeTickColor = Color.Transparent,
                 inactiveTickColor = Color.Transparent
             ),
@@ -196,6 +215,7 @@ fun ToggleRow(
     modifier: Modifier = Modifier,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val glass = LocalLiquidGlass.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -217,8 +237,8 @@ fun ToggleRow(
                 checkedTrackColor = Cyan,
                 checkedBorderColor = Cyan,
                 uncheckedThumbColor = TextSecondary,
-                uncheckedTrackColor = PanelHigh,
-                uncheckedBorderColor = StrokeBright
+                uncheckedTrackColor = if (glass) Color(0x33FFFFFF) else PanelHigh,
+                uncheckedBorderColor = if (glass) Color(0x66FFFFFF) else StrokeBright
             )
         )
     }
@@ -237,6 +257,33 @@ fun OverlayToggleButton(
         Brush.horizontalGradient(listOf(Cyan, CyanSoft))
     }
     val contentColor = if (running) Color(0xFFFFB3C0) else Color(0xFF031C24)
+    val glass = LocalLiquidGlass.current
+    val sheen = if (glass) {
+        Brush.verticalGradient(
+            listOf(Color(0x42FFFFFF), Color(0x08FFFFFF), Color(0x1A000000))
+        )
+    } else {
+        Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+    }
+    val borderModifier = if (glass) {
+        Modifier.border(
+            width = 1.dp,
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.80f),
+                    if (running) Danger.copy(alpha = 0.60f) else Color.White.copy(alpha = 0.30f),
+                    Cyan.copy(alpha = 0.45f)
+                )
+            ),
+            shape = shape
+        )
+    } else {
+        Modifier.border(
+            width = 1.dp,
+            color = if (running) Danger.copy(alpha = 0.5f) else Color(0x5535E0FF),
+            shape = shape
+        )
+    }
 
     Box(
         modifier = modifier
@@ -244,11 +291,8 @@ fun OverlayToggleButton(
             .height(58.dp)
             .clip(shape)
             .background(background)
-            .border(
-                width = 1.dp,
-                color = if (running) Danger.copy(alpha = 0.5f) else Color(0x5535E0FF),
-                shape = shape
-            )
+            .background(sheen)
+            .then(borderModifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -50,6 +52,11 @@ class CrosshairOverlayService : Service() {
         private const val ACTION_TOGGLE_VISIBLE = "com.codmcrosshair.app.action.TOGGLE_VISIBLE"
         private const val ACTION_STOP = "com.codmcrosshair.app.action.STOP"
 
+        private val mainHandler = Handler(Looper.getMainLooper())
+
+        @Volatile
+        private var instance: CrosshairOverlayService? = null
+
         @Volatile
         var isRunning: Boolean = false
             private set
@@ -73,6 +80,13 @@ class CrosshairOverlayService : Service() {
         /** Re-reads the saved crosshair and repaints the live overlay. */
         fun refresh(context: Context) {
             if (!isRunning) return
+            val service = instance
+            if (service != null) {
+                // Fast path: repaint directly on the main thread instead of sending a
+                // startService() intent on every slider tick.
+                mainHandler.post { service.syncFromPrefs() }
+                return
+            }
             try {
                 val intent = Intent(context, CrosshairOverlayService::class.java).setAction(ACTION_SYNC)
                 context.startService(intent)
@@ -95,14 +109,7 @@ class CrosshairOverlayService : Service() {
          */
         fun setAppForeground(context: Context, foreground: Boolean) {
             appInForeground = foreground
-            if (isRunning) {
-                try {
-                    val intent = Intent(context, CrosshairOverlayService::class.java).setAction(ACTION_SYNC)
-                    context.startService(intent)
-                } catch (_: Throwable) {
-                    // ignore
-                }
-            }
+            if (isRunning) refresh(context)
         }
     }
 
@@ -119,10 +126,22 @@ class CrosshairOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         isRunning = true
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         createChannel()
         attachOverlay()
+    }
+
+    /** Direct, intent-free refresh used while the app is in the foreground (Studio drags, lifecycle). */
+    private fun syncFromPrefs() {
+        if (!isRunning || !Settings.canDrawOverlays(this)) return
+        if (!overlayAdded) attachOverlay()
+        if (!overlayAdded) return
+        val config = Prefs.loadConfig(this)
+        applyConfigToWindow(config)
+        applyVisibility()
+        updateNotificationIfChanged()
     }
 
     private fun windowSidePx(config: CrosshairConfig, density: Float): Int {
@@ -250,15 +269,23 @@ class CrosshairOverlayService : Service() {
             }
             notificationShown = true
             notificationKey = key
-        } else if (key != notificationKey) {
-            notificationKey = key
-            try {
-                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(presetName))
-            } catch (_: Throwable) {
-                // Notification permission missing — the service still runs.
-            }
+        } else {
+            updateNotificationIfChanged()
         }
         return START_STICKY
+    }
+
+    private fun updateNotificationIfChanged() {
+        if (!notificationShown) return
+        val presetName = Presets.byId(Prefs.loadActivePreset(this))?.name ?: getString(R.string.custom_crosshair)
+        val key = "$presetName|$visible"
+        if (key == notificationKey) return
+        notificationKey = key
+        try {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(presetName))
+        } catch (_: Throwable) {
+            // Notification permission missing — the service still runs.
+        }
     }
 
     /**
@@ -279,12 +306,16 @@ class CrosshairOverlayService : Service() {
     }
 
     private fun applyVisibility() {
-        val show = visible && !appInForeground
-        overlayView?.visibility = if (show) View.VISIBLE else View.INVISIBLE
-        overlayView?.invalidate()
+        val view = overlayView ?: return
+        val target = if (visible && !appInForeground) View.VISIBLE else View.INVISIBLE
+        if (view.visibility != target) {
+            view.visibility = target
+            if (target == View.VISIBLE) view.invalidate()
+        }
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         detachOverlay()
         isRunning = false
         super.onDestroy()

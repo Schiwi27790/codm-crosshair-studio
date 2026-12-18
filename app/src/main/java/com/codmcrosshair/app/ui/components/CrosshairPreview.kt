@@ -11,14 +11,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import com.codmcrosshair.app.model.CrosshairConfig
 import com.codmcrosshair.app.model.CrosshairShape
 import com.codmcrosshair.app.overlay.CrosshairRenderer
@@ -40,8 +45,19 @@ fun CrosshairPreview(
     val density = LocalDensity.current
     val context = LocalContext.current
     val alphaCap = remember(context) { OverlaySpec.maxWindowAlpha(context) }
+    // The arena backdrop is expensive to paint (gradients, skyline, grid, target) and
+    // never changes between frames. Cache it as a bitmap per preview size so dragging a
+    // slider only repaints the tiny crosshair instead of the whole background.
+    val backdropCache = remember { ArenaBackdropCache() }
     Canvas(modifier.clip(RoundedCornerShape(rounded))) {
-        drawArenaBackdrop()
+        val targetW = ceil(size.width).toInt().coerceAtLeast(1)
+        val targetH = ceil(size.height).toInt().coerceAtLeast(1)
+        val cached = backdropCache.get(targetW, targetH)
+        if (cached != null) {
+            drawImage(image = cached, topLeft = Offset.Zero)
+        } else {
+            drawArenaBackdrop()
+        }
         val unit = density.density * previewScale
         val dx = if (applyOffset) config.offsetX * unit else 0f
         val dy = if (applyOffset) config.offsetY * unit else 0f
@@ -54,6 +70,40 @@ fun CrosshairPreview(
                 unit = unit,
                 alphaScale = alphaCap
             )
+        }
+    }
+}
+
+/**
+ * Holds one cached arena bitmap per preview composable. Reused while the preview keeps
+ * the same pixel size; replaced when the layout size changes.
+ */
+private class ArenaBackdropCache {
+    private var bitmap: ImageBitmap? = null
+    private var width = 0
+    private var height = 0
+
+    fun get(targetWidth: Int, targetHeight: Int): ImageBitmap? {
+        if (targetWidth <= 0 || targetHeight <= 0) return null
+        val cached = bitmap
+        if (cached != null && width == targetWidth && height == targetHeight) return cached
+        return try {
+            val image = ImageBitmap(targetWidth, targetHeight)
+            val canvas = androidx.compose.ui.graphics.Canvas(image)
+            CanvasDrawScope().draw(
+                density = Density(1f),
+                layoutDirection = LayoutDirection.Ltr,
+                canvas = canvas,
+                size = Size(targetWidth.toFloat(), targetHeight.toFloat())
+            ) {
+                drawArenaBackdrop()
+            }
+            bitmap = image
+            width = targetWidth
+            height = targetHeight
+            image
+        } catch (_: Throwable) {
+            null
         }
     }
 }

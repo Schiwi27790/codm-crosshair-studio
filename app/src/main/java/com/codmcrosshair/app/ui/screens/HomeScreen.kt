@@ -23,8 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -40,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.codmcrosshair.app.BuildConfig
+import com.codmcrosshair.app.data.UpdateInfo
+import com.codmcrosshair.app.data.UpdateState
 import com.codmcrosshair.app.model.CrosshairConfig
 import com.codmcrosshair.app.model.CrosshairPreset
 import com.codmcrosshair.app.model.CrosshairShape
@@ -51,10 +59,12 @@ import com.codmcrosshair.app.ui.components.GlassCard
 import com.codmcrosshair.app.ui.components.OverlayToggleButton
 import com.codmcrosshair.app.ui.components.SectionLabel
 import com.codmcrosshair.app.ui.components.TagPill
+import com.codmcrosshair.app.ui.components.ToggleRow
 import com.codmcrosshair.app.ui.components.categoryColor
 import com.codmcrosshair.app.ui.components.dpText
 import com.codmcrosshair.app.ui.theme.Amber
 import com.codmcrosshair.app.ui.theme.Cyan
+import com.codmcrosshair.app.ui.theme.LocalLiquidGlass
 import com.codmcrosshair.app.ui.theme.Panel
 import com.codmcrosshair.app.ui.theme.PanelHigh
 import com.codmcrosshair.app.ui.theme.Stroke
@@ -63,6 +73,7 @@ import com.codmcrosshair.app.ui.theme.Success
 import com.codmcrosshair.app.ui.theme.TextMuted
 import com.codmcrosshair.app.ui.theme.TextPrimary
 import com.codmcrosshair.app.ui.theme.TextSecondary
+import com.codmcrosshair.app.ui.theme.liquidGlassSurface
 
 @Composable
 fun HomeScreen(
@@ -73,8 +84,17 @@ fun HomeScreen(
     onToggle: () -> Unit,
     onApplyPreset: (CrosshairPreset) -> Unit,
     onOpenStudio: () -> Unit,
-    onOpenGuide: () -> Unit
+    onOpenGuide: () -> Unit,
+    onToggleLiquidGlass: () -> Unit,
+    updateState: UpdateState,
+    autoUpdate: Boolean,
+    downloadEnqueued: Boolean,
+    onAutoUpdateChange: (Boolean) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: (UpdateInfo) -> Unit,
+    onOpenRelease: (String) -> Unit
 ) {
+    val glass = LocalLiquidGlass.current
     val preset = Presets.byId(activePreset)
     val currentName = preset?.name ?: "Custom Build"
     val currentSubtitle = if (preset != null) {
@@ -123,12 +143,29 @@ fun HomeScreen(
         Spacer(Modifier.height(16.dp))
 
         // Hero preview
+        val heroShape = RoundedCornerShape(24.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(268.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .border(1.dp, Stroke, RoundedCornerShape(24.dp))
+                .clip(heroShape)
+                .then(
+                    if (glass) {
+                        Modifier.border(
+                            width = 1.dp,
+                            brush = Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.80f),
+                                    Cyan.copy(alpha = 0.55f),
+                                    Color.White.copy(alpha = 0.28f)
+                                )
+                            ),
+                            shape = heroShape
+                        )
+                    } else {
+                        Modifier.border(1.dp, Stroke, heroShape)
+                    }
+                )
         ) {
             CrosshairPreview(
                 config = config,
@@ -142,6 +179,13 @@ fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(12.dp)
+            )
+            LiquidGlassTogglePill(
+                enabled = glass,
+                onClick = onToggleLiquidGlass,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
             )
             Column(
                 modifier = Modifier
@@ -252,6 +296,18 @@ fun HomeScreen(
         }
 
         Spacer(Modifier.height(16.dp))
+
+        UpdateCard(
+            updateState = updateState,
+            autoUpdate = autoUpdate,
+            downloadEnqueued = downloadEnqueued,
+            onAutoUpdateChange = onAutoUpdateChange,
+            onCheckUpdates = onCheckUpdates,
+            onDownloadUpdate = onDownloadUpdate,
+            onOpenRelease = onOpenRelease
+        )
+
+        Spacer(Modifier.height(16.dp))
         Text(
             text = "First time here? Open the Guide tab for the three-step setup and honest notes about how overlays behave in games.",
             style = MaterialTheme.typography.bodySmall,
@@ -274,12 +330,16 @@ fun HomeScreen(
 
 @Composable
 private fun BrandMark() {
+    val markShape = RoundedCornerShape(13.dp)
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(PanelHigh)
-            .border(1.dp, StrokeBright, RoundedCornerShape(13.dp)),
+            .liquidGlassSurface(
+                shape = markShape,
+                tint = PanelHigh,
+                fallbackBorder = StrokeBright,
+                baseAlpha = 0.92f
+            ),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(26.dp)) {
@@ -333,6 +393,44 @@ private fun StatusBadge(running: Boolean) {
 }
 
 @Composable
+private fun LiquidGlassTogglePill(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(50)
+    val fill = if (enabled) {
+        Brush.horizontalGradient(listOf(Color(0xE035E0FF), Color(0xE057F2C6)))
+    } else {
+        Brush.horizontalGradient(listOf(Color(0x99101A2B), Color(0x99101A2B)))
+    }
+    val content = if (enabled) Color(0xFF031C24) else Color.White
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, if (enabled) Color(0xAAFFFFFF) else Color(0x44FFFFFF), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AutoAwesome,
+            contentDescription = if (enabled) "Turn off Liquid Glass UI" else "Turn on Liquid Glass UI",
+            tint = content,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = "Liquid Glass",
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
+@Composable
 private fun PreviewChip(text: String, dotColor: Color, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(50)
     Row(
@@ -364,8 +462,12 @@ private fun PreviewChip(text: String, dotColor: Color, modifier: Modifier = Modi
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(PanelHigh)
+            .liquidGlassSurface(
+                shape = RoundedCornerShape(12.dp),
+                tint = PanelHigh,
+                fallbackBorder = PanelHigh,
+                baseAlpha = 0.80f
+            )
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
         Text(
@@ -386,6 +488,168 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
+private fun UpdateCard(
+    updateState: UpdateState,
+    autoUpdate: Boolean,
+    downloadEnqueued: Boolean,
+    onAutoUpdateChange: (Boolean) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: (UpdateInfo) -> Unit,
+    onOpenRelease: (String) -> Unit
+) {
+    GlassCard(padding = PaddingValues(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                SectionLabel("APP UPDATES")
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = "Installed v${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+            if (updateState is UpdateState.Available) {
+                TagPill(text = "NEW", color = Success)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        ToggleRow(
+            title = "Auto-check on launch",
+            subtitle = "Looks for a newer GitHub release when the app opens. Internet is used only for updates.",
+            checked = autoUpdate,
+            onCheckedChange = onAutoUpdateChange
+        )
+        Spacer(Modifier.height(4.dp))
+        when (updateState) {
+            UpdateState.Idle -> {
+                UpdatePrimaryButton(text = "Check for updates", onClick = onCheckUpdates)
+            }
+
+            UpdateState.Checking -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = Cyan
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Checking GitHub Releases…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+            }
+
+            is UpdateState.UpToDate -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = Success,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "You're up to date (v${updateState.versionName})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Success,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            is UpdateState.Error -> {
+                Text(
+                    text = "Couldn't check for updates: ${updateState.message}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Amber
+                )
+                Spacer(Modifier.height(6.dp))
+                UpdatePrimaryButton(text = "Retry", onClick = onCheckUpdates)
+            }
+
+            is UpdateState.Available -> {
+                val info = updateState.info
+                Text(
+                    text = "Update available: v${info.versionName}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary
+                )
+                val firstLine = info.notes.lineSequence()
+                    .map { it.trim() }
+                    .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+                if (firstLine != null) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = firstLine.removePrefix("- ").take(160),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    UpdatePrimaryButton(
+                        text = if (info.apkUrl != null) "Download update" else "Open release page",
+                        onClick = {
+                            if (info.apkUrl != null) onDownloadUpdate(info) else onOpenRelease(info.releaseUrl)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (info.apkUrl != null) {
+                        Spacer(Modifier.width(8.dp))
+                        TextButton(
+                            onClick = { onOpenRelease(info.releaseUrl) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Details",
+                                color = Cyan,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+                if (downloadEnqueued) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Download started. When it finishes, tap the download notification and approve Install to update.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Success
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdatePrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Cyan,
+            contentColor = Color(0xFF031C24)
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
+@Composable
 private fun RecommendedPresetCard(
     preset: CrosshairPreset,
     applied: Boolean,
@@ -395,9 +659,12 @@ private fun RecommendedPresetCard(
     Column(
         modifier = Modifier
             .width(158.dp)
-            .clip(shape)
-            .background(Panel)
-            .border(1.dp, if (applied) Cyan else Stroke, shape)
+            .liquidGlassSurface(
+                shape = shape,
+                tint = Panel,
+                fallbackBorder = if (applied) Cyan else Stroke,
+                highlight = if (applied) Cyan else Color.White
+            )
             .clickable(onClick = onClick)
     ) {
         CrosshairPreview(

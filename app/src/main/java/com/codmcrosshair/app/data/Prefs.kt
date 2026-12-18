@@ -14,6 +14,9 @@ import com.codmcrosshair.app.model.normalizeCustomPattern
 object Prefs {
     private const val FILE = "crosshair_studio_prefs"
     private const val KEY_ACTIVE_PRESET = "active_preset"
+    private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_AUTO_UPDATE = "auto_update"
+    private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
 
     private fun sp(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -51,6 +54,48 @@ object Prefs {
             .putFloat("offset_y", config.offsetY)
             .putString("custom_pattern", normalizeCustomPattern(config.customPattern))
             .apply()
+    }
+
+    /**
+     * Saves the crosshair and the equipped preset id in a single SharedPreferences edit.
+     * One apply() instead of two means fewer disk writes while dragging studio sliders.
+     */
+    fun saveLoadout(context: Context, config: CrosshairConfig, presetId: String?) {
+        sp(context).edit()
+            .putString("shape", config.shape.name)
+            .putInt("color", config.color)
+            .putFloat("size", config.size)
+            .putFloat("thickness", config.thickness)
+            .putFloat("gap", config.gap)
+            .putFloat("dot_size", config.dotSize)
+            .putBoolean("outline", config.outline)
+            .putFloat("opacity", config.opacity)
+            .putFloat("offset_x", config.offsetX)
+            .putFloat("offset_y", config.offsetY)
+            .putString("custom_pattern", normalizeCustomPattern(config.customPattern))
+            .putString(KEY_ACTIVE_PRESET, presetId.orEmpty())
+            .apply()
+    }
+
+    fun loadLiquidGlass(context: Context): Boolean =
+        sp(context).getBoolean(KEY_LIQUID_GLASS, true)
+
+    fun saveLiquidGlass(context: Context, enabled: Boolean) {
+        sp(context).edit().putBoolean(KEY_LIQUID_GLASS, enabled).apply()
+    }
+
+    fun loadAutoUpdate(context: Context): Boolean =
+        sp(context).getBoolean(KEY_AUTO_UPDATE, true)
+
+    fun saveAutoUpdate(context: Context, enabled: Boolean) {
+        sp(context).edit().putBoolean(KEY_AUTO_UPDATE, enabled).apply()
+    }
+
+    fun loadLastUpdateCheck(context: Context): Long =
+        sp(context).getLong(KEY_LAST_UPDATE_CHECK, 0L)
+
+    fun saveLastUpdateCheck(context: Context, timestamp: Long) {
+        sp(context).edit().putLong(KEY_LAST_UPDATE_CHECK, timestamp).apply()
     }
 
     /**

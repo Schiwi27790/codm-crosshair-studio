@@ -70,6 +70,7 @@ import com.codmcrosshair.app.ui.theme.Success
 import com.codmcrosshair.app.ui.theme.TextMuted
 import com.codmcrosshair.app.ui.theme.TextPrimary
 import com.codmcrosshair.app.ui.theme.TextSecondary
+import com.codmcrosshair.app.ui.theme.liquidGlassSurface
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -382,9 +383,12 @@ private fun ActionPill(icon: ImageVector, label: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Row(
         modifier = Modifier
-            .clip(shape)
-            .background(PanelHigh)
-            .border(1.dp, Stroke, shape)
+            .liquidGlassSurface(
+                shape = shape,
+                tint = PanelHigh,
+                fallbackBorder = Stroke,
+                baseAlpha = 0.88f
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -534,9 +538,13 @@ private fun ShapeOption(shape: CrosshairShape, selected: Boolean, onClick: () ->
         Box(
             modifier = Modifier
                 .size(62.dp)
-                .clip(boxShape)
-                .background(if (selected) Color(0xFF0E2B38) else Panel)
-                .border(1.dp, if (selected) Cyan else Stroke, boxShape)
+                .liquidGlassSurface(
+                    shape = boxShape,
+                    tint = if (selected) Color(0xFF0E2B38) else Panel,
+                    fallbackBorder = if (selected) Cyan else Stroke,
+                    highlight = if (selected) Cyan else Color.White,
+                    baseAlpha = if (selected) 1f else 0.82f
+                )
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 drawIntoCanvas { canvas ->
